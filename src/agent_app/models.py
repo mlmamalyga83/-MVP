@@ -45,7 +45,6 @@ class ExtractedParams(BaseModel):
 
     @model_validator(mode="after")
     def validate_currency(self):
-        curr = self.currency
-        if curr is not None and not isinstance(curr, str):
+        if not isinstance(self.currency, str):
             self.currency = "RUB"
         return self

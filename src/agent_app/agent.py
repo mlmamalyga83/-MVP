@@ -1,16 +1,16 @@
 import json
+import math
 import re
 
-
-def _is_finite_number(val):
-    return type(val) in (int, float) and not val != val  # NaN check: NaN != NaN
-
-from .router import classify_intent, extract_params
+from .router import classify_intent, extract_params, _call_llm_text
 from .prompts import FORMATTING_PROMPT
 from .tools.budget_tool import calculate_budget
 from .tools.exchange_tool import get_exchange_rate
-from .router import _call_llm_text
 from .models import ExtractedParams
+
+
+def _is_finite_number(val):
+    return type(val) in (int, float) and math.isfinite(val)
 
 KNOWLEDGE_BOUNDARY_MSG = (
     "Я могу только рассчитывать бюджет поездки. "
@@ -130,10 +130,11 @@ class TravelBudgetAgent:
             )
             llm_answer = _call_llm_text(prompt, "Оформи ответ для пользователя")
             if llm_answer and llm_answer.strip():
-                numbers_in_answer = [float(x) for x in re.findall(r"[\d\s]+\.?\d*", llm_answer.replace(" ", "")) if x.strip()]
-                expected_numbers = [total, details["hotel"], details["food"], details["transport"]]
-                if all(abs(a - b) < 1 for a, b in zip(sorted(numbers_in_answer[:4]), sorted(expected_numbers))):
-                    return llm_answer.strip(), self.last_tool_calls
+                numbers_in_answer = [int(float(x)) for x in re.findall(r"\d+\.?\d*", llm_answer.replace(" ", ""))]
+                expected_numbers = [int(total), int(details["hotel"]), int(details["food"]), int(details["transport"])]
+                if len(numbers_in_answer) >= 4:
+                    if all(abs(a - b) == 0 for a, b in zip(sorted(numbers_in_answer[:4]), sorted(expected_numbers))):
+                        return llm_answer.strip(), self.last_tool_calls
         except Exception:
             pass
 
