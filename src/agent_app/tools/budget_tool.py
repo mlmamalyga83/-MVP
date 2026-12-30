@@ -1,19 +1,22 @@
-import requests
+import math
+
+
+def _is_finite_number(val):
+    return type(val) in (int, float) and math.isfinite(val)
 
 
 def calculate_budget(days, hotel_per_night, food_per_day, transport):
-    if not isinstance(days, int) or days <= 0:
+    if type(days) is not int or days <= 0:
         return {"status": "error", "error": "Количество дней должно быть целым положительным числом"}
-
-    for name, val in [("hotel_per_night", hotel_per_night), ("food_per_day", food_per_day), ("transport", transport)]:
-        if not isinstance(val, (int, float)):
-            return {"status": "error", "error": f"Поле '{name}' должно быть числом"}
 
     if days > 365:
         return {"status": "error", "error": "Количество дней не может превышать 365"}
 
-    if hotel_per_night < 0 or food_per_day < 0 or transport < 0:
-        return {"status": "error", "error": "Расходы не могут быть отрицательными"}
+    for name, val in [("hotel_per_night", hotel_per_night), ("food_per_day", food_per_day), ("transport", transport)]:
+        if not _is_finite_number(val):
+            return {"status": "error", "error": f"Поле '{name}' должно быть конечным числом"}
+        if val < 0:
+            return {"status": "error", "error": f"Поле '{name}' не может быть отрицательным"}
 
     total_hotel = days * hotel_per_night
     total_food = days * food_per_day

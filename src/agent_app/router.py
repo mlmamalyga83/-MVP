@@ -5,7 +5,7 @@ from .config import config
 from .prompts import CLASSIFICATION_PROMPT, EXTRACTION_PROMPT
 
 
-def _call_llm(system_prompt, user_text):
+def _call_llm(system_prompt, user_text, expect_json=True):
     if not config.is_valid:
         raise RuntimeError("OPENAI_API_KEY не настроен. Проверьте .env файл.")
 
@@ -25,6 +25,9 @@ def _call_llm(system_prompt, user_text):
         resp = client.chat.completions.create(**kwargs)
         content = resp.choices[0].message.content.strip()
 
+        if not expect_json:
+            return content
+
         if content.startswith("```json"):
             content = content.replace("```json", "").replace("```", "").strip()
         if content.startswith("```"):
@@ -38,26 +41,8 @@ def _call_llm(system_prompt, user_text):
 
 
 def _call_llm_text(system_prompt, user_text):
-    if not config.is_valid:
-        raise RuntimeError("OPENAI_API_KEY не настроен. Проверьте .env файл.")
-
-    client = OpenAI(api_key=config.openai_api_key)
-
-    kwargs = {
-        "model": config.llm_model,
-        "messages": [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_text},
-        ],
-        "temperature": 0.5,
-        "max_tokens": 500,
-    }
-
-    try:
-        resp = client.chat.completions.create(**kwargs)
-        return resp.choices[0].message.content.strip()
-    except Exception as e:
-        raise RuntimeError(f"Ошибка при обращении к LLM: {str(e)}") from e
+    result = _call_llm(system_prompt, user_text, expect_json=False)
+    return result
 
 
 def classify_intent(user_input):
@@ -65,8 +50,13 @@ def classify_intent(user_input):
         return "unknown"
 
     result = _call_llm(CLASSIFICATION_PROMPT, user_input)
-    if result and "intent" in result:
+
+    if result is None:
+        return "error"
+
+    if isinstance(result, dict) and isinstance(result.get("intent"), str):
         return result["intent"]
+
     return "unknown"
 
 
@@ -75,6 +65,11 @@ def extract_params(user_input):
         return None
 
     result = _call_llm(EXTRACTION_PROMPT, user_input)
-    if result:
+
+    if result is None:
+        return None
+
+    if isinstance(result, dict):
         return result
+
     return None
