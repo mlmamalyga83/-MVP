@@ -18,7 +18,7 @@ def calculate_budget(days, hotel_per_night, food_per_day, transport):
         if val < 0:
             return {"status": "error", "error": f"Поле '{name}' не может быть отрицательным"}
 
-    total_hotel = days * hotel_per_night
+    total_hotel = (days - 1) * hotel_per_night
     total_food = days * food_per_day
     total = total_hotel + total_food + transport
 

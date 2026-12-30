@@ -13,8 +13,8 @@ class TestCalculateBudget:
     def test_normal_case(self):
         result = calculate_budget(3, 5000, 1500, 8000)
         assert result["status"] == "success"
-        assert result["total"] == 27500
-        assert result["details"]["hotel"] == 15000
+        assert result["total"] == 22500
+        assert result["details"]["hotel"] == 10000
         assert result["details"]["food"] == 4500
         assert result["details"]["transport"] == 8000
 
@@ -69,7 +69,10 @@ class TestCalculateBudget:
     def test_float_input_values(self):
         result = calculate_budget(3, 5000.5, 1500.2, 8000.7)
         assert result["status"] == "success"
-        assert abs(result["total"] - (3 * 5000.5 + 3 * 1500.2 + 8000.7)) < 0.01
+        expected_hotel = (3 - 1) * 5000.5
+        expected_food = 3 * 1500.2
+        expected_total = expected_hotel + expected_food + 8000.7
+        assert abs(result["total"] - expected_total) < 0.01
 
 
 import pytest

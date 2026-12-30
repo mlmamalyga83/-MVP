@@ -25,23 +25,23 @@ class TestAgent:
             "transport": 8000,
             "currency": "RUB",
         }
-        mock_call_llm_text.return_value = "Итоговый бюджет поездки: 27500 руб. Разбивка: ..."
+        mock_call_llm_text.return_value = "Итоговый бюджет поездки: 22500 руб. Разбивка: ..."
 
         agent = TravelBudgetAgent()
         answer, calls = agent.process_request("Рассчитай бюджет поездки в Москву на 3 дня")
-        assert "27500" in answer
+        assert "22500" in answer
         assert "calculate_budget" in calls
         assert len(calls) == 1
 
         expected_format_data = json.dumps(
-            {"status": "success", "total": 27500, "details": {"hotel": 15000, "food": 4500, "transport": 8000}},
+            {"status": "success", "total": 22500, "details": {"hotel": 10000, "food": 4500, "transport": 8000}},
             ensure_ascii=False,
             indent=2,
         )
         assert mock_call_llm_text.call_count == 1
         call_args = mock_call_llm_text.call_args[0][0]
-        assert "27500" in call_args
-        assert "15000" in call_args
+        assert "22500" in call_args
+        assert "10000" in call_args
         assert "4500" in call_args
         assert "8000" in call_args
 
@@ -94,7 +94,7 @@ class TestAgent:
             "rate": rate,
             "date": "Wed, 30 Dec 2026 00:00:00 +0000",
         }
-        mock_call_llm_text.return_value = "Итоговый бюджет: 41030 руб."
+        mock_call_llm_text.return_value = "Итоговый бюджет: 36927 руб."
 
         agent = TravelBudgetAgent()
         answer, calls = agent.process_request("Рассчитай бюджет в Стамбул в долларах")
@@ -102,10 +102,10 @@ class TestAgent:
         assert "calculate_budget" in calls
         assert mock_get_exchange_rate.call_args == call("USD", "RUB")
 
-        expected_hotel = 50 * rate
-        expected_food = 20 * rate
+        expected_hotel_total = (5 - 1) * 50 * rate
+        expected_food_total = 5 * 20 * rate
         expected_transport = 150 * rate
-        expected_total = 5 * expected_hotel + 5 * expected_food + expected_transport
+        expected_total = expected_hotel_total + expected_food_total + expected_transport
         assert str(int(expected_total)) in answer or str(round(expected_total)) in answer
 
         assert mock_call_llm_text.call_count == 1
@@ -202,7 +202,7 @@ class TestAgent:
 
         agent = TravelBudgetAgent()
         answer, calls = agent.process_request("Рассчитай бюджет поездки в Москву на 3 дня")
-        assert "27500" in answer
+        assert "22500" in answer
         assert "calculate_budget" in calls
 
     @patch("agent_app.agent.classify_intent")

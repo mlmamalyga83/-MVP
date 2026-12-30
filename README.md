@@ -69,6 +69,8 @@ mvp-agent/
 
 ## Установка
 
+Требуется Python 3.10+.
+
 ```bash
 python -m venv .venv
 .venv\Scripts\activate        # Windows

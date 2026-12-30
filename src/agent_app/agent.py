@@ -1,4 +1,9 @@
 import json
+import re
+
+
+def _is_finite_number(val):
+    return type(val) in (int, float) and not val != val  # NaN check: NaN != NaN
 
 from .router import classify_intent, extract_params
 from .prompts import FORMATTING_PROMPT
@@ -62,13 +67,13 @@ class TravelBudgetAgent:
         transport_val = params.transport
         currency = str(params.currency or "RUB").upper().strip()
 
-        if not isinstance(days, int) or days <= 0:
+        if type(days) is not int or days <= 0:
             return "Количество дней должно быть целым положительным числом.", []
         if days > 365:
             return "Количество дней не может превышать 365.", []
 
         for name, val in [("hotel_per_night", hotel_val), ("food_per_day", food_val), ("transport", transport_val)]:
-            if not isinstance(val, (int, float)):
+            if not _is_finite_number(val):
                 return f"Некорректное значение для '{name}'.", []
             if val < 0:
                 return f"Стоимость '{name}' не может быть отрицательной.", []
@@ -125,7 +130,10 @@ class TravelBudgetAgent:
             )
             llm_answer = _call_llm_text(prompt, "Оформи ответ для пользователя")
             if llm_answer and llm_answer.strip():
-                return llm_answer.strip(), self.last_tool_calls
+                numbers_in_answer = [float(x) for x in re.findall(r"[\d\s]+\.?\d*", llm_answer.replace(" ", "")) if x.strip()]
+                expected_numbers = [total, details["hotel"], details["food"], details["transport"]]
+                if all(abs(a - b) < 1 for a, b in zip(sorted(numbers_in_answer[:4]), sorted(expected_numbers))):
+                    return llm_answer.strip(), self.last_tool_calls
         except Exception:
             pass
 
